@@ -454,7 +454,7 @@ void TraceView::drawPositions(QPainter &painter) const
 
         if (inView(pos))
         {
-            int x = traceToView(pos) - metrics.width(QString::number(i))/2;
+            int x = traceToView(pos) - metrics.horizontalAdvance(QString::number(i))/2;
             painter.drawText(QPoint(x, mHeaderHeight*3), QString::number(i));
         }
     }

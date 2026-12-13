@@ -243,9 +243,9 @@ Sequence Sequence::mid(int pos, int len) const
 QString Sequence::toFasta(const QString &name) const
 {
     QByteArray out;
-    out.append(">"+name+"\n");
+    out.append(">"+name.toUtf8()+"\n");
     int index = 1;
-    for (QChar base : mArray)
+    for (char base : mArray)
     {
         if (index % 71 == 0)
             out.append("\n");
@@ -253,5 +253,5 @@ QString Sequence::toFasta(const QString &name) const
 
         index++;
     }
-    return out ;
+    return QString::fromUtf8(out);
 }

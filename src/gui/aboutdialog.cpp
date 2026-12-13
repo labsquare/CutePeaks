@@ -12,8 +12,8 @@ AboutDialog::AboutDialog(QWidget * parent)
     QPushButton * twitterButton= mButtonBox->addButton("Twitter",QDialogButtonBox::HelpRole);
 
     mButtonBox->addButton(QDialogButtonBox::Ok);
-    githubButton->setIcon(QFontIcon::icon(0xf09b));
-    twitterButton->setIcon(QFontIcon::icon(0xf099));
+    githubButton->setIcon(QFontIcon::icon(QChar(0xf09b)));
+    twitterButton->setIcon(QFontIcon::icon(QChar(0xf099)));
     QVBoxLayout * vLayout = new QVBoxLayout;
     vLayout->addWidget(mHeader);
     vLayout->addWidget(mTabWidget);

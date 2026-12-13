@@ -131,7 +131,7 @@ void QFontIconEngine::paint(QPainter *painter, const QRect &rect, QIcon::Mode mo
     painter->save();
     painter->setPen(QPen(penColor));
     painter->setFont(font);
-    painter->setRenderHint(QPainter::HighQualityAntialiasing, true);
+    painter->setRenderHint(QPainter::Antialiasing, true);
     painter->drawText(rect, Qt::AlignCenter|Qt::AlignVCenter, mLetter);
 
     painter->restore();

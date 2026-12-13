@@ -129,7 +129,7 @@ bool AbifSequenceTrace::loadData()
     for (QString key : keys())
     {
         QVariant val = data(key);
-        if (val.type() != QVariant::List)
+        if (val.typeId() != QMetaType::QVariantList)
             mMetadatas.insert(key, data(key));
     }
 
@@ -156,6 +156,13 @@ AbifDir AbifSequenceTrace::dirFromOffset(int offset)
 
     return dir;
 
+}
+
+// Qt5's QString(QByteArray) stopped at the first NUL byte, Qt6 keeps the whole array.
+// ABIF text fields are NUL padded, so keep the Qt5 behaviour explicitly.
+static QString stringFromBytes(const QByteArray &bytes)
+{
+    return QString::fromUtf8(bytes.constData(), qstrnlen(bytes.constData(), bytes.size()));
 }
 
 QVariant AbifSequenceTrace::fromDir(const AbifDir &dir)
@@ -190,23 +197,23 @@ QVariant AbifSequenceTrace::fromDir(const AbifDir &dir)
     if (Type(dir.elementType) == CString ) // 19
     {
         part.chop(1);
-        return QString(part);
+        return stringFromBytes(part);
     }
     //-----------------------------------------------
 
     if (Type(dir.elementType) == PString ) // 18
     {
         part.remove(0,1);
-        return QString(part);
+        return stringFromBytes(part);
     }
     //-----------------------------------------------
 
     if (Type(dir.elementType) == Word ) // 3
-        return QString(part);
+        return stringFromBytes(part);
     //-----------------------------------------------
 
     if (Type(dir.elementType) == Char ) // 2
-        return QString(part);
+        return stringFromBytes(part);
     //-----------------------------------------------
 
     if (Type(dir.elementType) == Short ) // 4

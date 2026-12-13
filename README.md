@@ -4,7 +4,7 @@
 [![Join the chat at https://gitter.im/labsquare/CutePeaks](https://badges.gitter.im/labsquare/CutePeaks.svg)](https://gitter.im/labsquare/CutePeaks?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.824555.svg)](https://doi.org/10.5281/zenodo.824555)
 
 
-A simple viewer for Sanger trace file made with Qt5.
+A simple viewer for Sanger trace file made with Qt6.
 Supports AB1 and SCF 3.0 file formats.
 
 ![Preview](https://raw.githubusercontent.com/labsquare/CutePeaks/master/cutepeaks.gif)
@@ -29,27 +29,25 @@ Run it as follow:
 
 ## Compilation
 ### Prerequisites
-#### Install Qt ≥ 5.7
+#### Install Qt ≥ 6.3
 
-**From website**: Download Qt ≥ 5.7 from https://www.qt.io/.
-Don't forget to check QtChart module during installation.
+CutePeaks needs the Qt 6 `base` and `svg` modules.
 
-**From Ubuntu**: Qt 5.7 is not yet available with Ubuntu. But you can add a PPA to your software system.
-For exemple for Xenial:
+**From website**: Download Qt ≥ 6.3 from https://www.qt.io/.
 
-    sudo add-apt-repository ppa:beineri/opt-qt57-xenial
-    sudo apt install qt57base qt57charts-no-lgpl
-    source /opt/qt57/bin/qt57-env.sh
+**From Ubuntu** (≥ 24.04):
 
-**From Fedora**: Qt 5.7 is available.
+    sudo apt install qt6-base-dev qt6-svg-dev qmake6
 
-    sudo dnf install qt5-qtbase-devel qt5-qtcharts-devel
+**From Fedora**:
+
+    sudo dnf install qt6-qtbase-devel qt6-qtsvg-devel
 
 ### Compile CutePeaks
-Be sure you have the correct version of Qt (≥ 5.7) by using qmake --version. For exemple, if you have installed Qt from ppa:beineri, you will find it under /opt/qt57/bin/qmake. Then launch the compilation from CutePeaks folder as follow.
+Be sure you are using the Qt 6 version of qmake (≥ 6.3). It is usually called `qmake6`. Then launch the compilation from CutePeaks folder as follow.
 
-     /opt/qt57/bin/qmake --version
-     /opt/qt57/bin/qmake
+     qmake6 --version
+     qmake6
      make
      sudo make install
 

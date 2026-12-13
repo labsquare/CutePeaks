@@ -42,11 +42,11 @@ Source: "release\libGLESV2.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "release\libstdc++-6.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "release\libwinpthread-1.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "release\opengl32sw.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release\Qt5Network.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release\Qt5Svg.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "release\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release\Qt6Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release\Qt6Network.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release\Qt6Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release\Qt6Svg.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release\Qt6Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "release\iconengines\*"; DestDir: "{app}\iconengines"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "release\imageformats\*"; DestDir: "{app}\imageformats"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "release\platforms\*"; DestDir: "{app}\platforms"; Flags: ignoreversion recursesubdirs createallsubdirs

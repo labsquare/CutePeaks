@@ -32,7 +32,7 @@ SOFTWARE.
 #include <QtCore>
 #include <QPalette>
 
-#define FIcon(code) QFontIcon::icon(code)
+#define FIcon(code) QFontIcon::icon(QChar(code))
 
 class QFontIcon;
 class QFontIconEngine;

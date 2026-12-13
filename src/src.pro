@@ -4,9 +4,10 @@
 #
 #-------------------------------------------------
 
-QT       += core gui svg network
-CONFIG   += c++14
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+QT       += core gui widgets svg network
+CONFIG   += c++17
+
+lessThan(QT_MAJOR_VERSION, 6): error("CutePeaks requires Qt 6")
 
 TARGET = cutepeaks
 TEMPLATE = app

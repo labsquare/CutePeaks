@@ -318,7 +318,7 @@ void MainWindow::setupActions()
     // file Menu
     QMenu * fileMenu       = bar->addMenu(tr("&File"));
     //    QAction * openAction   =
-    fileMenu->addAction(FIcon(0xf115),tr("&Open"), this, SLOT(openFile()), QKeySequence::Open);
+    fileMenu->addAction(FIcon(0xf115),tr("&Open"), QKeySequence::Open, this, SLOT(openFile()));
     //    QAction * saveAction   =
 
     // fichier recents
@@ -367,19 +367,19 @@ void MainWindow::setupActions()
     editMenu->addAction(redoAction);
 
     editMenu->addSeparator();
-    editMenu->addAction(FIcon(0xf0c5),tr("Copy selection"), mView, SLOT(copySequence()),QKeySequence::Copy);
+    editMenu->addAction(FIcon(0xf0c5),tr("Copy selection"), QKeySequence::Copy, mView, SLOT(copySequence()));
     editMenu->addSeparator();
-    editMenu->addAction(tr("Select all"), mView,SLOT(selectAll()), QKeySequence::SelectAll);
+    editMenu->addAction(tr("Select all"), QKeySequence::SelectAll, mView, SLOT(selectAll()));
     editMenu->addSeparator();
     //    QAction * remAction =
-    editMenu->addAction(FIcon(0xf0c4),tr("Remove selection"),this,SLOT(removeSelection()),QKeySequence::Delete);
+    editMenu->addAction(FIcon(0xf0c4),tr("Remove selection"), QKeySequence::Delete, this, SLOT(removeSelection()));
     //    QAction * revAction =
-    editMenu->addAction(FIcon(0xf0ec),tr("Revert Sequence"), this,SLOT(revert()),  QKeySequence(Qt::CTRL + Qt::Key_I));
+    editMenu->addAction(FIcon(0xf0ec),tr("Revert Sequence"), QKeySequence(Qt::CTRL | Qt::Key_I), this, SLOT(revert()));
     editMenu->addSeparator();
     QActionGroup * frameGroup = new QActionGroup(this);
-    frameGroup->addAction(editMenu->addAction("frame 1",[this](){mView->setFrameShift(Sequence::Frame1);},QKeySequence(Qt::CTRL + Qt::Key_1)));
-    frameGroup->addAction(editMenu->addAction("frame 2",[this](){mView->setFrameShift(Sequence::Frame2);},QKeySequence(Qt::CTRL + Qt::Key_2)));
-    frameGroup->addAction(editMenu->addAction("frame 3",[this](){mView->setFrameShift(Sequence::Frame3);},QKeySequence(Qt::CTRL + Qt::Key_3)));;
+    frameGroup->addAction(editMenu->addAction("frame 1",QKeySequence(Qt::CTRL | Qt::Key_1),[this](){mView->setFrameShift(Sequence::Frame1);}));
+    frameGroup->addAction(editMenu->addAction("frame 2",QKeySequence(Qt::CTRL | Qt::Key_2),[this](){mView->setFrameShift(Sequence::Frame2);}));
+    frameGroup->addAction(editMenu->addAction("frame 3",QKeySequence(Qt::CTRL | Qt::Key_3),[this](){mView->setFrameShift(Sequence::Frame3);}));
     editMenu->addSeparator();
 
     frameGroup->setExclusive(true);
