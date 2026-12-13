@@ -10,6 +10,7 @@ HEADERS += \
     $$PWD/sequencehighlighter.h \
     $$PWD/tracecolor.h \
     $$PWD/cuttracecommand.h \
+    $$PWD/reverttracecommand.h \
     $$PWD/fastaeditor.h \
     $$PWD/searchbar.h \
     $$PWD/updatedialog.h
@@ -25,6 +26,7 @@ SOURCES += \
     $$PWD/sequencehighlighter.cpp \
     $$PWD/tracecolor.cpp \
     $$PWD/cuttracecommand.cpp \
+    $$PWD/reverttracecommand.cpp \
     $$PWD/fastaeditor.cpp \
     $$PWD/searchbar.cpp \
     $$PWD/updatedialog.cpp

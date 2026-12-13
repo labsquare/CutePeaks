@@ -9,6 +9,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QUndoStack>
 #include "cuttracecommand.h"
+#include "reverttracecommand.h"
 #include "traceview.h"
 #include "sequenceview.h"
 #include "infopanelwidget.h"
@@ -65,7 +66,6 @@ protected:
     void setupActions();
     // Overriden methods
     void closeEvent(QCloseEvent*);
-    void keyPressEvent(QKeyEvent *event);
 
 private:
 

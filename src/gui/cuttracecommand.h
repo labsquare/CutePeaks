@@ -9,6 +9,7 @@ class CutTraceCommand : public QUndoCommand
 {
 public:
     CutTraceCommand(MainWindow * main, int pos, int length);
+    ~CutTraceCommand();
 
     virtual void redo() override;
     virtual void undo() override;

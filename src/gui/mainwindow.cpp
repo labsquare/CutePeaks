@@ -23,6 +23,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(mPanel, SIGNAL(selectionChanged(int,int)), mView, SLOT(setSelection(int,int)));
 
     connect(mView, SIGNAL(selectionChanged(int,int)), this, SLOT(showSelection(int,int)));
+    connect(mView, &TraceView::fileDropped, this, &MainWindow::setFilename);
     //    connect(mSearchbar, &QLineEdit::returnPressed, [this](){
 
     //        QRegularExpression exp(mSearchbar->text().toUpper());
@@ -66,7 +67,7 @@ MainWindow::MainWindow(QWidget *parent)
 
 
     resize(1000, 400);
-    setWindowIcon(QIcon("qrc:/icons/cutepeaks.png"));
+    setWindowIcon(QIcon(":/icons/cutepeaks.png"));
     restoreSettings();
 
     mSearchbar->hide();
@@ -97,14 +98,17 @@ void MainWindow::openFile()
 
 void MainWindow::setFilename(const QString &filename)
 {
-    mFile = filename;
-
     if (filename.isEmpty()) return;
 
     if (QFile::exists(filename)){
-        mView->setFilename(filename);
-        if (mView->isValid())
+        // on failure the view keeps the trace already displayed
+        if (mView->setFilename(filename))
         {
+            mFile = filename;
+
+            // undo commands belong to the previous trace
+            mUndoStack->clear();
+
             for (AbstractPanelWidget * panel : mPanels)
                 panel->setTrace(mView->trace());
 
@@ -173,7 +177,7 @@ void MainWindow::setTransparent(bool active)
 void MainWindow::removeSelection()
 {
 
-    if (mView->isValid())
+    if (mView->isValid() && mView->currentSelection().length > 0)
         mUndoStack->push(new CutTraceCommand(this,
                                              mView->currentSelection().pos,
                                              mView->currentSelection().length));
@@ -181,11 +185,9 @@ void MainWindow::removeSelection()
 
 void MainWindow::revert()
 {
+    // push() runs the command
     if (mView->isValid())
-    {
-        mView->revert();
-        mPanel->setText(mView->trace()->sequence().toString());
-    }
+        mUndoStack->push(new RevertTraceCommand(this));
 }
 
 void MainWindow::exportFile()
@@ -262,7 +264,7 @@ void MainWindow::showSelection(int pos, int length)
 
 void MainWindow::showUpdater()
 {
-    UpdateDialog dialog;
+    UpdateDialog dialog(this);
     dialog.exec();
 }
 
@@ -452,20 +454,6 @@ void MainWindow::setupActions()
 }
 
 
-
-void MainWindow::keyPressEvent(QKeyEvent *event)
-{
-
-    QSvgGenerator generator;
-    generator.setFileName("/tmp/capture.svg");
-    generator.setTitle("test");
-    generator.setDescription("description");
-    render(&generator);
-
-
-    return QMainWindow::keyPressEvent(event);
-
-}
 
 SequencePanelWidget *MainWindow::panel() const
 {

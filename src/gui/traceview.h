@@ -21,14 +21,22 @@ class TraceView : public QAbstractScrollArea
     Q_OBJECT
 public:
     TraceView(QWidget * parent = 0);
+    ~TraceView();
     /*!
      * \brief setFilename
      * \param filename
      * Load a trace file
+     * \return false if the file cannot be read. The current trace is kept
      */
-    void setFilename(const QString& filename);
+    bool setFilename(const QString& filename);
 
-    void setTrace(Trace * trace);
+    /*!
+     * \brief setTrace
+     * \param trace
+     * Replace the current trace. The view takes ownership of the trace
+     * \return false if the trace is null or invalid. It is deleted and the current trace is kept
+     */
+    bool setTrace(Trace * trace);
 
     /*!
      * \brief trace
@@ -184,6 +192,11 @@ protected :
 signals:
     void selectionChanged(int pos, int length);
     void changed();
+    /*!
+     * \brief fileDropped
+     * A trace file has been dropped on the view. The view does not load it by itself
+     */
+    void fileDropped(const QString& filename);
     void matchCountChanged(int count);
 
 private:
@@ -211,7 +224,7 @@ private:
     // trace colors
     QScroller * mScroller;
 
-    Selection mCurrentSelection = { 20, 10};
+    Selection mCurrentSelection = { 0, 0};
 
     // show amino acid
     bool mShowAminoAcid = true;

@@ -35,8 +35,6 @@ SearchBar::SearchBar(QWidget *parent)
 
 void SearchBar::activate()
 {
-    qDebug()<<"activate";
-
     setVisible(!isVisible());
 
     if (isVisible())

@@ -23,6 +23,11 @@ TraceView::TraceView(QWidget *parent)
 
 }
 //-------------------------------------------------------------------------------
+TraceView::~TraceView()
+{
+    delete mTrace;
+}
+//-------------------------------------------------------------------------------
 void TraceView::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
@@ -70,14 +75,12 @@ void TraceView::mousePressEvent(QMouseEvent *event)
             int before = mCurrentSelection.pos;
             int now    = locationFromView(event->pos().x());
 
-            qDebug()<<before<<" "<<now-before+1;
             setSelection(before,now - before + 1);
         }
 
         else
         {
             int pos = locationFromView(event->pos().x());
-            qDebug()<<pos;
             setSelection(pos);
         }
 
@@ -118,7 +121,7 @@ void TraceView::dragEnterEvent(QDragEnterEvent *event)
     if (event->mimeData()->hasUrls())
     {
         // TODO : read magic number instead
-        QFileInfo info(event->mimeData()->urls().first().path());
+        QFileInfo info(event->mimeData()->urls().first().toLocalFile());
         QStringList supported = {"ab1","scf"};
 
         if (supported.contains(info.suffix().toLower()))
@@ -129,10 +132,9 @@ void TraceView::dragEnterEvent(QDragEnterEvent *event)
 //-------------------------------------------------------------------------------
 void TraceView::dropEvent(QDropEvent *event)
 {
+    // the main window loads the file : title, panels and recent files have to follow
     if (event->mimeData()->hasUrls())
-    {
-        setFilename(event->mimeData()->urls().first().path());
-    }
+        emit fileDropped(event->mimeData()->urls().first().toLocalFile());
 }
 //-------------------------------------------------------------------------------
 void TraceView::keyPressEvent(QKeyEvent *event)
@@ -304,17 +306,18 @@ void TraceView::drawAminoAcid(QPainter &painter) const
     pen.setColor(Qt::gray);
     painter.setPen(pen);
 
+    // same reading frame as Sequence::translate : the first codon starts at base [shift]
     int shift = int(mReadFrame);
 
-    for (int i=0 + shift; i<trace()->baseLocations().length()-3-shift; i+=3)
+    for (int i=shift; i+3 <= trace()->baseLocations().length(); i+=3)
     {
         int pos = trace()->baseLocations().at(i);
 
         if (inView(pos,40))
         {
 
-            int leftBase  = traceToView(trace()->shiftBaseLocations().at(i + shift));
-            int rightBase = traceToView(trace()->shiftBaseLocations().at(i+3 + shift));
+            int leftBase  = traceToView(trace()->shiftBaseLocations().at(i));
+            int rightBase = traceToView(trace()->shiftBaseLocations().at(i+3));
 
             // draw rect
             QRect rect;
@@ -337,7 +340,7 @@ void TraceView::drawAminoAcid(QPainter &painter) const
             painter.drawRect(rect);
 
 
-            QByteArray codon = trace()->sequence().byteArray().mid(i+shift,3);
+            QByteArray codon = trace()->sequence().byteArray().mid(i,3);
             Sequence seq(codon);
             QString aa = seq.translate().toString(Sequence::ShortFormat);
 
@@ -500,7 +503,13 @@ void TraceView::search(const QString &expression)
 {
     mMatchList.clear();
     mMatchIndex = 0;
-    qDebug()<<expression;
+
+    if (!isValid())
+    {
+        emit matchCountChanged(0);
+        return;
+    }
+
     QRegularExpression exp;
     exp.setPattern(expression);
     exp.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
@@ -584,29 +593,39 @@ const Selection &TraceView::currentSelection() const
 }
 //-------------------------------------------------------------------------------
 
-void TraceView::setFilename(const QString &filename)
+bool TraceView::setFilename(const QString &filename)
 {
+    if (!setTrace(TraceFactory::createTrace(filename)))
+        return false;
+
     mFilename = filename;
-    setTrace(TraceFactory::createTrace(filename));
-
-
+    return true;
 }
 //-------------------------------------------------------------------------------
-void TraceView::setTrace(Trace *trace)
+bool TraceView::setTrace(Trace *trace)
 {
-    if (trace == nullptr)
-        return;
-
-    mTrace = trace;
-    if (!isValid()){
+    // keep the current trace if the new one cannot be displayed
+    if (trace == nullptr || !trace->isValid())
+    {
         qCritical()<<Q_FUNC_INFO<<tr("Cannot read the file");
-        setDisabled(true);
-        return ;
+        delete trace;
+        return false;
     }
 
-    setDisabled(false);
-    viewport()->update();
+    delete mTrace;
+    mTrace = trace;
+
+    // selection and search results belong to the previous trace
+    mCurrentSelection = {0,0};
+    mMatchList.clear();
+    mMatchIndex = 0;
+    emit matchCountChanged(0);
+
     updateScrollbar();
+    scrollTo(0, false);
+    viewport()->update();
+
+    return true;
 }
 
 //-------------------------------------------------------------------------------
@@ -696,6 +715,9 @@ Trace *TraceView::cutTrace(int pos, int length)
 //-------------------------------------------------------------------------------
 void TraceView::pasteTrace(Trace *trace)
 {
+    if (trace == nullptr || mTrace == nullptr)
+        return;
+
     mTrace->paste(trace);
     setSelection(trace->insertIndex(), trace->baseCount());
     viewport()->update();
