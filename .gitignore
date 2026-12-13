@@ -40,3 +40,6 @@ CMakeLists.txt.user
 localization/cutepeaks_fr\.qm
 
 translations/cutepeaks_fr\.qm
+
+# make run / make test build directory
+/build/
