@@ -47,33 +47,88 @@ QVariant AbifSequenceTrace::data(const QString &key)
     return fromDir(mDirs[key]);
 }
 
-void AbifSequenceTrace::readDictionnaries()
+bool AbifSequenceTrace::readDictionnaries()
 {
-    if (device()->open(QIODevice::ReadOnly))
+    mDirs.clear();
+    mReadError = false;
+
+    // reset device
+    device()->seek(0);
+    // read magic
+    QByteArray magic  = device()->read(4);
+
+    if (magic.toUpper() != "ABIF")
     {
-        // reset device
-        device()->seek(0);
-        // read magic
-        QString magic  = device()->read(4);
-
-        if (magic.toUpper() != "ABIF")
-            qCritical()<<QObject::tr("Not an ABIF FILE");
-
-        // read version
-        mVersion = qFromBigEndian<qint16>((uchar*)(device()->read(2).data()));
-
-        // Load Root dictionnarie
-        mRootDir = dirFromOffset(6);
-
-        // Load all dictionnaries
-        for (int i = 0; i < mRootDir.numElements; ++i) {
-            AbifDir dir = dirFromOffset(mRootDir.dataOffset + i * 28);
-            QString key = QString("%1.%2").arg(dir.name).arg(dir.number);
-            mDirs.insert(key, dir);
-        }
-
-
+        qCritical()<<QObject::tr("Not an ABIF FILE");
+        return false;
     }
+
+    // read version
+    mVersion = readInt<qint16>();
+
+    // Load Root dictionnarie
+    mRootDir = dirFromOffset(6);
+
+    if (mReadError)
+        return false;
+
+    // The directory must fit in the file : these fields come from the file
+    const qint64 count  = mRootDir.numElements;
+    const qint64 offset = mRootDir.dataOffset;
+
+    if (count <= 0 || offset < 0 || offset + count * 28 > device()->size())
+        return false;
+
+    // Load all dictionnaries
+    for (int i = 0; i < mRootDir.numElements; ++i) {
+        AbifDir dir = dirFromOffset(mRootDir.dataOffset + i * 28);
+        QString key = QString("%1.%2").arg(dir.name).arg(dir.number);
+        mDirs.insert(key, dir);
+    }
+
+    return !mReadError;
+}
+
+template <typename T>
+T AbifSequenceTrace::readInt()
+{
+    // a truncated file returns less bytes than asked
+    const QByteArray bytes = device()->read(sizeof(T));
+    if (bytes.size() != int(sizeof(T)))
+    {
+        mReadError = true;
+        return 0;
+    }
+    return qFromBigEndian<T>(bytes.constData());
+}
+
+QByteArray AbifSequenceTrace::bytes(const QString &key)
+{
+    if (!mDirs.contains(key))
+        return QByteArray();
+
+    return bytesFromDir(mDirs[key]);
+}
+
+QByteArray AbifSequenceTrace::bytesFromDir(const AbifDir &dir)
+{
+    if (dir.dataSize < 0)
+        return QByteArray();
+
+    // 4 bytes or less : data are stored in the offset field itself, left justified
+    if (dir.dataSize<=4)
+    {
+        QByteArray part;
+        QDataStream stream(&part, QIODevice::WriteOnly);
+        stream<<dir.dataOffset;
+        return part.left(dir.dataSize);
+    }
+
+    if (dir.dataOffset < 0 || qint64(dir.dataOffset) + dir.dataSize > device()->size())
+        return QByteArray();
+
+    device()->seek(dir.dataOffset);
+    return device()->read(dir.dataSize);
 }
 
 void AbifSequenceTrace::readTraces()
@@ -110,15 +165,30 @@ void AbifSequenceTrace::readBaseLocations()
 
 void AbifSequenceTrace::readConfScores()
 {
+    // one byte per base. Read raw bytes : a score can be 0, it is not a text
     mConfScores.clear();
-    for ( QVariant v : data("PCON.1").toString()){
-        mConfScores.append(v.toInt());
-    }
+    for (char score : bytes("PCON.1"))
+        mConfScores.append(static_cast<unsigned char>(score));
 }
 
 bool AbifSequenceTrace::loadData()
 {
-    readDictionnaries();
+    mTraces.clear();
+    mMetadatas.clear();
+    mBaseLocations.clear();
+    mConfScores.clear();
+    mBaseCalls = Sequence();
+
+    if (!device()->open(QIODevice::ReadOnly))
+        return false;
+
+    if (!readDictionnaries())
+    {
+        mDirs.clear();
+        device()->close();
+        return false;
+    }
+
     readTraces();
     readBaseCalls();
     readBaseLocations();
@@ -133,6 +203,7 @@ bool AbifSequenceTrace::loadData()
             mMetadatas.insert(key, data(key));
     }
 
+    device()->close();
     return true;
 }
 
@@ -143,13 +214,13 @@ AbifDir AbifSequenceTrace::dirFromOffset(int offset)
     device()->seek(offset);
     dir.name = device()->read(4);
 
-    dir.number      = qFromBigEndian<qint32>((uchar*)(device()->read(4).data()));
-    dir.elementType = qFromBigEndian<qint16>((uchar*)(device()->read(2).data()));
-    dir.elementsize = qFromBigEndian<qint16>((uchar*)(device()->read(2).data()));
-    dir.numElements = qFromBigEndian<qint32>((uchar*)(device()->read(4).data()));
-    dir.dataSize    = qFromBigEndian<qint32>((uchar*)(device()->read(4).data()));
-    dir.dataOffset  = qFromBigEndian<qint32>((uchar*)(device()->read(4).data()));
-    dir.dataHandle  = qFromBigEndian<qint32>((uchar*)(device()->read(4).data()));
+    dir.number      = readInt<qint32>();
+    dir.elementType = readInt<qint16>();
+    dir.elementsize = readInt<qint16>();
+    dir.numElements = readInt<qint32>();
+    dir.dataSize    = readInt<qint32>();
+    dir.dataOffset  = readInt<qint32>();
+    dir.dataHandle  = readInt<qint32>();
 
     // my custom
     dir.offset      = offset;
@@ -170,24 +241,7 @@ QVariant AbifSequenceTrace::fromDir(const AbifDir &dir)
     // Try to unserialize all data ! Not sure if all is working
     // Check specification from http://www6.appliedbiosystems.com/support/software_community/ABIF_File_Format.pdf
 
-    QByteArray part;
-
-    if (dir.dataSize<=4){
-
-        qint32 val = dir.dataOffset;
-        //        val = qToBigEndian(val);
-        //        char * data = (char*)&val;
-        //        part.setRawData(data,dir.dataSize);
-
-        QDataStream stream(&part, QIODevice::WriteOnly);
-        stream<<val;
-
-    }
-
-    else {
-        device()->seek(dir.dataOffset);
-        part = device()->read(dir.dataSize);
-    }
+    QByteArray part = bytesFromDir(dir);
 
     QDataStream stream(part);
     stream.setFloatingPointPrecision(QDataStream::SinglePrecision);

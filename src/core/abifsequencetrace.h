@@ -67,7 +67,7 @@ protected:
      * \brief readDictionnaries
      * read all AbifDir from the device
      */
-    void readDictionnaries();
+    bool readDictionnaries();
     /*!
      * \brief Read trace from device
      */
@@ -107,6 +107,25 @@ protected:
      */
     QVariant fromDir(const AbifDir& dir);
     /*!
+     * \brief bytesFromDir
+     * \param dir
+     * Read raw bytes from a specific AbifDir. Empty if the dir points outside the device
+     * \return QByteArray
+     */
+    QByteArray bytesFromDir(const AbifDir& dir);
+    /*!
+     * \brief bytes
+     * \param key
+     * \return raw bytes of a key (name.number), without any conversion
+     */
+    QByteArray bytes(const QString& key);
+    /*!
+     * \brief readInt
+     * Read a big endian integer from the device. Set mReadError if the device is too short
+     */
+    template <typename T>
+    T readInt();
+    /*!
      * \brief reduce
      * helper function. Convert a one element QVariantList to QVariant
      * \param QVariantList
@@ -115,7 +134,8 @@ protected:
     QVariant reduce(QVariantList& list);
 
 private:
-    qint16 mVersion;
+    qint16 mVersion = 0;
+    bool mReadError = false;
     QMap<QString,AbifDir> mDirs;  // keys = name.number
     AbifDir mRootDir; // root dir
 

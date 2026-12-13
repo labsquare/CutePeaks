@@ -42,30 +42,79 @@ bool ScfSequenceTrace::load()
     // See specification
     // http://staden.sourceforge.net/scf-rfc.html
 
-    if (device()->open(QIODevice::ReadOnly))
+    mHeader = ScfHeader{};
+    clear();
+
+    if (!device()->open(QIODevice::ReadOnly))
+        return false;
+
+    bool success = readHeader() && checkHeader();
+
+    if (success)
     {
-        readHeader();
         readMetadatas();
-        readBases();
-
-        // Traces can be encoded as 1 bytes or 2 bytes
-        if (mHeader.sample_size == 1)
-            readTraces<quint8>();
-
-        if (mHeader.sample_size == 2)
-            readTraces<quint16>();
-
-        device()->close();
-        return true;
+        success = readBases();
     }
 
-    return false;
+    if (success)
+    {
+        // Traces can be encoded as 1 bytes or 2 bytes
+        if (mHeader.sample_size == 1)
+            success = readTraces<quint8>();
+        else
+            success = readTraces<quint16>();
+    }
+
+    // never keep half a trace
+    if (!success)
+        clear();
+
+    device()->close();
+    return success;
 }
-void ScfSequenceTrace::readBases()
+//-------------------------------------------------------------------
+void ScfSequenceTrace::clear()
+{
+    mTraces.clear();
+    mMetadatas.clear();
+    mBaseLocations.clear();
+    mConfScores.clear();
+    mBaseCalls = Sequence();
+    mTempProba.clear();
+}
+//-------------------------------------------------------------------
+bool ScfSequenceTrace::checkHeader() const
+{
+    // ".scf"
+    if (mHeader.magic_number != 0x2E736366)
+        return false;
+
+    if (mHeader.sample_size != 1 && mHeader.sample_size != 2)
+        return false;
+
+    // every section must fit in the file. Compute in 64 bits : fields come from the file
+    const quint64 size        = device()->size();
+    const quint64 samplesSize = quint64(mHeader.samples) * mHeader.sample_size * 4;
+    // 4 bytes location + 4 probabilities + base + 3 spare bytes
+    const quint64 basesSize   = quint64(mHeader.bases) * 12;
+
+    if (mHeader.samples == 0 || mHeader.bases == 0)
+        return false;
+
+    if (quint64(mHeader.samples_offset) + samplesSize > size)
+        return false;
+
+    if (quint64(mHeader.bases_offset) + basesSize > size)
+        return false;
+
+    return true;
+}
+//-------------------------------------------------------------------
+bool ScfSequenceTrace::readBases()
 {
     // Reads base location
     mBaseLocations.clear();
-    device()->reset();
+    mTempProba.clear();
     device()->seek(mHeader.bases_offset);
     QDataStream stream(device());
     for (quint32 i=0; i< mHeader.bases; ++i)
@@ -85,39 +134,50 @@ void ScfSequenceTrace::readBases()
             mTempProba[base].append(pos);
         }
     }
+
+    if (stream.status() != QDataStream::Ok)
+        return false;
+
     // Reads bases
-    mBaseCalls = Sequence(device()->read(mHeader.bases), Sequence::Forward, Sequence::Dna);
+    QByteArray bases = device()->read(mHeader.bases);
+    if (quint32(bases.size()) != mHeader.bases)
+        return false;
+
+    mBaseCalls = Sequence(bases, Sequence::Forward, Sequence::Dna);
 
     // build the confidence scores list
     mConfScores.clear();
     for (quint32 i=0; i< mHeader.bases; ++i)
     {
         QChar base = mBaseCalls.at(i);
-        mConfScores.append(mTempProba[base].value(i));
+        mConfScores.append(mTempProba.value(base).value(i));
     }
+
+    return true;
 }
 //-------------------------------------------------------------------
 void ScfSequenceTrace::readMetadatas()
 {
+    // comments are optional : KEY=value lines
     mMetadatas.clear();
-    device()->reset();
-    device()->seek(mHeader.comments_offset);
-    quint32 total = 0;
-    while (total < mHeader.comments_size-1)
+
+    if (mHeader.comments_size == 0 || !device()->seek(mHeader.comments_offset))
+        return;
+
+    const QByteArray comments = device()->read(mHeader.comments_size);
+
+    for (const QByteArray& line : comments.split('\n'))
     {
-        QByteArray line;
-        line = device()->readLine();
         QList<QByteArray> rows = line.split('=');
         if (rows.size() == 2)
             mMetadatas.insert(rows[0],rows[1].simplified());
-        total += line.length();
     }
 }
 //-------------------------------------------------------------------
-void ScfSequenceTrace::readHeader()
+bool ScfSequenceTrace::readHeader()
 {
     // Read Header
-    device()->reset();
+    device()->seek(0);
     QDataStream stream(device());
     stream >>mHeader.magic_number;
     stream >>mHeader.samples;
@@ -133,33 +193,41 @@ void ScfSequenceTrace::readHeader()
     stream >>mHeader.code_set;
     stream >>mHeader.private_size;
     stream >>mHeader.private_offset;
-    stream.readRawData((char*)mHeader.spare, 18);
 
+    return stream.status() == QDataStream::Ok;
 }
 //-------------------------------------------------------------------
 template <typename T>
-void ScfSequenceTrace::readTraces()
+bool ScfSequenceTrace::readTraces()
 {
     mTraces.clear();
-    device()->reset();
     QDataStream stream(device());
     device()->seek(mHeader.samples_offset);
     for (QChar base : {'A','C','G','T'})
     {
         QVector<T> data;
+        data.reserve(mHeader.samples);
         for (quint32 i=0; i<mHeader.samples; ++i)
         {
             T value;
             stream >> value;
             data.append(value);
         }
+
+        if (stream.status() != QDataStream::Ok)
+            return false;
+
         // convert on place
         decodeDelta<T>(data);
 
         // add values in trace hash
+        QVector<int>& trace = mTraces[base];
+        trace.reserve(data.size());
         for (int i : data)
-            mTraces[base].append(i);
+            trace.append(i);
     }
+
+    return true;
 }
 //-------------------------------------------------------------------
 template<typename T>

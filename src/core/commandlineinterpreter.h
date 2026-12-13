@@ -20,6 +20,12 @@ protected:
     bool printMetadatas();
     bool printFasta();
     bool printTsv();
+    /*!
+     * \brief loadTrace
+     * \return the trace from filename(), or nullptr with an error message if it cannot be read.
+     * Caller owns the trace
+     */
+    Trace * loadTrace() const;
 
 private:
     QCommandLineParser mParser;

@@ -3,23 +3,28 @@
 
 TraceFactory::FileType TraceFactory::filetype(QIODevice *device)
 {
-    if (device->open(QIODevice::ReadOnly))
+    // leave the device as we found it
+    const bool wasOpen = device->isOpen();
+
+    if (!wasOpen && !device->open(QIODevice::ReadOnly))
     {
-        QByteArray magic = device->read(4);
-
-        if (magic.toUpper() == "ABIF")
-            return ABIF;
-
-        if (magic.toUpper() == ".SCF")
-            return SCF;
-
-        device->close();
-    }
-    else
         qCritical()<<QObject::tr("Cannot open file");
+        return Unknown;
+    }
+
+    device->seek(0);
+    const QByteArray magic = device->read(4).toUpper();
+
+    if (!wasOpen)
+        device->close();
+
+    if (magic == "ABIF")
+        return ABIF;
+
+    if (magic == ".SCF")
+        return SCF;
 
     return Unknown;
-
 }
 
 TraceFactory::FileType TraceFactory::filetype(const QString &filename)
@@ -34,10 +39,12 @@ Trace * TraceFactory::createTrace(const QString &filename)
 
     QScopedPointer<AbstractTraceReader> reader;
 
-    if (TraceFactory::filetype(filename) == ABIF)
+    const FileType type = TraceFactory::filetype(&file);
+
+    if (type == ABIF)
         reader.reset(new AbifSequenceTrace(&file));
 
-    if (TraceFactory::filetype(filename) == SCF)
+    if (type == SCF)
         reader.reset(new ScfSequenceTrace(&file));
 
     if (reader == nullptr)

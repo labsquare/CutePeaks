@@ -18,6 +18,7 @@ QString NucleotidAlphabet::name(unsigned char iupac)
 
 unsigned char NucleotidAlphabet::complement(unsigned char iupac)
 {
+    // mTables has one entry for each possible byte
     return i()->mTables.at(iupac);
 }
 
@@ -33,7 +34,7 @@ bool NucleotidAlphabet::isGorC(char nuc)
 
 bool NucleotidAlphabet::isGorC(QChar nuc)
 {
-    return NucleotidAlphabet::isGorC(nuc.row());
+    return NucleotidAlphabet::isGorC(nuc.toLatin1());
 }
 
 NucleotidAlphabet *NucleotidAlphabet::i()
@@ -66,47 +67,46 @@ void NucleotidAlphabet::initNames()
         {'U',"Uracil"},
         {'V',"A or C or G"},
         {'W',"A or T"},
-        {'Y',"C or G"}
+        {'Y',"C or T"}
     };
 }
 
 void NucleotidAlphabet::initComplements()
 {
-    mTables = QVector<unsigned char> (122);
+    // One entry per byte : bases are read from binary files, any value can show up
+    mTables = QVector<unsigned char> (256);
     mTables.fill('?');
 
-    mTables['-'] = '-'; // gap
-    mTables['.'] = '.'; // gap
-    mTables['A'] = 'T'; // Adenine
-    mTables['B'] = 'B'; // C or G or T
-    mTables['C'] = 'G'; // Cytosine
-    mTables['D'] = 'D'; // A or G or T
-    mTables['G'] = 'C'; // Guanine
-    mTables['H'] = 'H'; // A or C or T
-    mTables['K'] = 'K'; // G or T
-    mTables['M'] = 'M'; // A or C
-    mTables['N'] = 'N'; // any base
-    mTables['R'] = 'R'; // A or G
-    mTables['S'] = 'S'; // G or C
-    mTables['T'] = 'A'; // Thymine
-    mTables['U'] = 'A'; // Uracil
-    mTables['V'] = 'V'; // A or C or G
-    mTables['W'] = 'W'; // A or T
-    mTables['Y'] = 'Y'; // C or G
-    mTables['a'] = 't'; // Adenine
-    mTables['b'] = 'b'; // C or G or T
-    mTables['c'] = 'g'; // Cytosine
-    mTables['d'] = 'd'; // A or G or T
-    mTables['g'] = 'c'; // Guanine
-    mTables['h'] = 'h'; // A or C or T
-    mTables['k'] = 'k'; // G or T
-    mTables['m'] = 'm'; // A or C
-    mTables['n'] = 'n'; // any base
-    mTables['r'] = 'r'; // A or G
-    mTables['s'] = 's'; // G or C
-    mTables['t'] = 'a'; // Thymine
-    mTables['u'] = 'a'; // Uracil
-    mTables['v'] = 'v'; // A or C or G
-    mTables['w'] = 'w'; // A or T
-    mTables['y'] = 'y'; // C or G
+    // IUPAC code and its complement
+    const char * pairs[] = {
+        "--",   // gap
+        "..",   // gap
+        "AT",   // Adenine
+        "TA",   // Thymine
+        "UA",   // Uracil
+        "CG",   // Cytosine
+        "GC",   // Guanine
+        "RY",   // A or G      <-> C or T
+        "YR",   // C or T      <-> A or G
+        "KM",   // G or T      <-> A or C
+        "MK",   // A or C      <-> G or T
+        "BV",   // C or G or T <-> A or C or G
+        "VB",   // A or C or G <-> C or G or T
+        "DH",   // A or G or T <-> A or C or T
+        "HD",   // A or C or T <-> A or G or T
+        "SS",   // G or C
+        "WW",   // A or T
+        "NN"    // any base
+    };
+
+    for (const char * pair : pairs)
+    {
+        const unsigned char base       = pair[0];
+        const unsigned char complement = pair[1];
+
+        mTables[base] = complement;
+        // lower case
+        if (base >= 'A' && base <= 'Z')
+            mTables[base + ('a' - 'A')] = complement + ('a' - 'A');
+    }
 }

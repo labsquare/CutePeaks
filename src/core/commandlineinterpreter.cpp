@@ -56,13 +56,9 @@ bool CommandLineInterpreter::process()
 bool CommandLineInterpreter::printMetadatas()
 {
 
-    QScopedPointer<Trace>trace(TraceFactory::createTrace(filename()));
-
-    if (!trace->isValid())
-    {
-        std::cerr<<"this trace file is not supported"<<std::endl;
+    QScopedPointer<Trace>trace(loadTrace());
+    if (!trace)
         return false;
-    }
 
     std::cout<<std::setw(10)<<"base count " << trace->baseCount()<<std::endl;
 
@@ -82,7 +78,10 @@ bool CommandLineInterpreter::printMetadatas()
 
 bool CommandLineInterpreter::printTsv()
 {
-    QScopedPointer<Trace>trace(TraceFactory::createTrace(filename()));
+    QScopedPointer<Trace>trace(loadTrace());
+    if (!trace)
+        return false;
+
     for (int i=0; i< trace->datas().begin()->size(); ++i)
     {
         QStringList row;
@@ -105,9 +104,27 @@ bool CommandLineInterpreter::printTsv()
 
 bool CommandLineInterpreter::printFasta()
 {
-    QScopedPointer<Trace>trace(TraceFactory::createTrace(filename()));
+    QScopedPointer<Trace>trace(loadTrace());
+    if (!trace)
+        return false;
+
     std::cout<<trace->sequence().toFasta("sequence").toStdString()<<std::endl;
     return true;
+}
+
+Trace *CommandLineInterpreter::loadTrace() const
+{
+    // createTrace returns nullptr if the format is unknown
+    Trace * trace = TraceFactory::createTrace(filename());
+
+    if (trace == nullptr || !trace->isValid())
+    {
+        std::cerr<<"this trace file is not supported"<<std::endl;
+        delete trace;
+        return nullptr;
+    }
+
+    return trace;
 }
 
 QString CommandLineInterpreter::filename() const

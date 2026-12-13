@@ -38,12 +38,14 @@ public:
 
 protected:
     bool load();
+    void clear();
 
-    void readHeader();
+    bool readHeader();
+    bool checkHeader() const;
     void readMetadatas();
-    void readBases();
+    bool readBases();
     template <typename T>
-    void readTraces();
+    bool readTraces();
     template<typename T>
     void decodeDelta(QVector<T>& data);
 

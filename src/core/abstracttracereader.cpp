@@ -17,7 +17,7 @@ Trace * AbstractTraceReader::createTrace() const
 
 }
 
-QIODevice *AbstractTraceReader::device()
+QIODevice *AbstractTraceReader::device() const
 {
     return mDevice;
 }

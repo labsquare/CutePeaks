@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
     CommandLineInterpreter cli(&app);
 
     if (cli.needCLI())
-        return cli.process();
+        return cli.process() ? 0 : 1;
 
     else {
         QFontIcon::instance()->addFont(":/font/fontawesome.ttf");

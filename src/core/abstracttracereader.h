@@ -49,7 +49,7 @@ public:
     Trace * createTrace() const;
 
 protected:
-    QIODevice * device();
+    QIODevice * device() const;
 
 
 private:

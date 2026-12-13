@@ -32,16 +32,9 @@ Sequence Sequence::complement() const
         return Sequence();
     }
 
-    QByteArray c;
-    c.fill('A', length());
-
-    auto src_begin = byteArray().begin();
-    auto src_end = byteArray().end();
-    auto c_begin = c.begin();
-    for(; src_begin <= src_end; src_begin++, c_begin++)
-    {
-        *c_begin = NucleotidAlphabet::complement(*src_begin);
-    }
+    QByteArray c = byteArray();
+    for (char &base : c)
+        base = NucleotidAlphabet::complement(static_cast<unsigned char>(base));
 
     Sequence newSeq(c);
     newSeq.setName(name());
@@ -85,8 +78,8 @@ Sequence Sequence::translate(ReadFame frame) const
 
 void Sequence::revert()
 {
-    for (auto &base : mArray)
-        base = NucleotidAlphabet::complement(base);
+    for (char &base : mArray)
+        base = NucleotidAlphabet::complement(static_cast<unsigned char>(base));
 
     std::reverse(mArray.begin(), mArray.end());
 
@@ -244,10 +237,11 @@ QString Sequence::toFasta(const QString &name) const
 {
     QByteArray out;
     out.append(">"+name.toUtf8()+"\n");
-    int index = 1;
+    // 70 bases per line
+    int index = 0;
     for (char base : mArray)
     {
-        if (index % 71 == 0)
+        if (index > 0 && index % 70 == 0)
             out.append("\n");
         out.append(base);
 

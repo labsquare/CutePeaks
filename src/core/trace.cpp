@@ -10,6 +10,10 @@ Trace::Trace(const QHash<QChar, QVector<int> > datas,
     :mDatas(datas),mBaseLocations(baseLocations), mBaseScores(baseScores),mSequence(sequence),mMetadatas(metadatas)
 {
 
+    // one score for each base : files without (or with partial) scores get 0
+    if (mBaseScores.size() != mSequence.length())
+        mBaseScores.resize(mSequence.length());
+
     // compute shift base location
     computeShiftBaseLocations();
 
@@ -117,11 +121,15 @@ void Trace::revert()
     for (auto &it : mDatas)
         std::reverse(it.begin(), it.end());
 
+    // sample x becomes sample (size-1-x)
     int size = mDatas['A'].size();
     std::reverse(mBaseLocations.begin(), mBaseLocations.end());
     std::for_each(mBaseLocations.begin(),
                   mBaseLocations.end(),
-                  [&size](int &x){x = size-x;});
+                  [&size](int &x){x = size-1-x;});
+
+    // scores follow their base
+    std::reverse(mBaseScores.begin(), mBaseScores.end());
 
 
     computeShiftBaseLocations();
@@ -137,6 +145,14 @@ Trace * Trace::cut(int start, int len)
     // be carefull with the range
     if ( start < 0)
         start = 0;
+
+    if (start >= baseCount())
+        return nullptr;
+
+    len = qMin(len, baseCount() - start);
+
+    if (len <= 0)
+        return nullptr;
 
     // Create new Trace containers
     QHash<QChar, QVector<int>> newData;
@@ -247,14 +263,12 @@ void Trace::paste(Trace *trace)
 
 void Trace::trimLeft(int size)
 {
-
-    cut(0, size);
-
+    delete cut(0, size);
 }
 void Trace::trimRight(int size)
 {
-
-    cut(mBaseLocations.length()-size, mBaseLocations.length());
+    size = qMin(size, baseCount());
+    delete cut(baseCount()-size, size);
 }
 
 void Trace::debug() const
@@ -272,10 +286,11 @@ void Trace::debug() const
 
 void Trace::computeShiftBaseLocations()
 {
-    if (mBaseLocations.isEmpty())
+    mShiftBaseLocation.clear();
+
+    if (mBaseLocations.isEmpty() || mDatas.isEmpty())
         return;
 
-    mShiftBaseLocation.clear();
     std::adjacent_difference(mBaseLocations.begin(),
                              mBaseLocations.end(),
                              std::back_inserter(mShiftBaseLocation),

@@ -13,7 +13,8 @@ SOURCES +=  tst_cutepeaks.cpp \
     ../src/core/proteinalphabet.cpp \
     ../src/core/scfsequencetrace.cpp \
     ../src/core/sequence.cpp \
-    ../src/core/trace.cpp
+    ../src/core/trace.cpp \
+    ../src/core/tracefactory.cpp
 
 #include(../src/core/core.pri)
 INCLUDEPATH += ../src/core
@@ -25,4 +26,5 @@ HEADERS += \
     ../src/core/proteinalphabet.h \
     ../src/core/scfsequencetrace.h \
     ../src/core/sequence.h \
-    ../src/core/trace.h
+    ../src/core/trace.h \
+    ../src/core/tracefactory.h
